@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="doc-version" content="V0.3">
-<title>모임챗 V0.3</title>
+<meta name="doc-version" content="V0.4">
+<title>모임챗 V0.4</title>
 <style>
 :root{--accent:#5B5FC7;--accent-d:#4F52B2;--accent-l:#E8EBFA;--bg:#F5F5F5;--panel:#fff;--line:#E0E0E0;--line2:#E8E8E8;--list:#F3F3F3;--other:#F5F5F5;--text:#242424;--sub:#616161;--rail:#E6E6E6;--mine:#E8EBFA;--online:#6BB700;--busy:#C4314B}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -122,6 +122,82 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
   .chat{display:none}.body.inchat .list{display:none}.body.inchat .chat{display:flex}
   .chead .back{display:block}.chead .sub{display:none}.msgs{padding:10px 12px}.cwrap{padding:0 10px 10px}.m .body2{max-width:88%}
 }
+/* ───── 엑셀 보기 ───── */
+#xl{position:fixed;inset:0;z-index:25;background:#fff;display:none;flex-direction:column;font-family:'Malgun Gothic','맑은 고딕',Calibri,sans-serif;font-size:12px;color:#222;user-select:none}
+body.xl #xl{display:flex}
+body.xl .toast{display:none!important}
+.xt{height:36px;background:#217346;color:#fff;display:flex;align-items:center;gap:14px;padding:0 12px;flex:none}
+.xt .lg{width:20px;height:20px;border-radius:3px;background:#fff;color:#217346;font-weight:800;display:grid;place-items:center;font-size:13px}
+.xt .tg{display:inline-block;width:26px;height:12px;border-radius:7px;background:#ffffff55;vertical-align:middle;margin-left:4px;position:relative}
+.xt .tg::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#fff}
+.xt .sr{flex:1;max-width:440px;margin:0 auto;height:24px;border-radius:4px;background:#ffffff30;padding:0 10px;display:flex;align-items:center;color:#e8f3ec}
+.xt .usr{margin-left:auto}
+.xtabs{display:flex;gap:2px;padding:0 10px;background:#fff;border-bottom:1px solid #d4d4d4;height:30px;align-items:flex-end;flex:none}
+.xtabs span{padding:0 12px;height:28px;display:grid;place-items:center;color:#444}
+.xtabs span.on{color:#217346;font-weight:700;border-bottom:2px solid #217346}
+.xrib{height:84px;background:#f8f8f8;border-bottom:1px solid #d4d4d4;display:flex;padding:4px 6px;gap:0;flex:none}
+.xg{padding:0 10px;border-right:1px solid #dcdcdc;display:flex;flex-direction:column;justify-content:space-between;min-width:60px}
+.xg .bd{display:flex;gap:6px;align-items:center;flex:1}
+.xg .lb{text-align:center;color:#666;font-size:11px;padding-bottom:1px}
+.xb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#333;padding:2px 4px;border-radius:3px}
+.xb i{font-style:normal;font-size:22px;line-height:26px}
+.xs{display:flex;flex-direction:column;gap:5px}
+.xs div{display:flex;gap:4px;align-items:center}
+.xbox{height:20px;border:1px solid #c8c8c8;background:#fff;padding:0 6px;display:flex;align-items:center;border-radius:2px;min-width:30px;color:#333}
+.xsm{width:22px;height:20px;display:grid;place-items:center;border-radius:2px;color:#333;font-size:12px}
+.xfb{height:26px;display:flex;align-items:center;border-bottom:1px solid #d4d4d4;background:#fff;flex:none}
+.xfb .nb{width:86px;border-right:1px solid #d4d4d4;padding:0 10px;height:100%;display:flex;align-items:center;font-weight:600}
+.xfb .fx{padding:0 12px;color:#777;font-style:italic;font-family:Georgia,serif;border-right:1px solid #e6e6e6;height:100%;display:flex;align-items:center}
+.xfb input{flex:1;height:100%;border:0;outline:0;padding:0 8px;font:inherit;font-size:13px;user-select:text;background:#fff}
+.xfb input:read-only{color:#222}
+.xgrid{flex:1;overflow:auto;background:#fff;position:relative}
+.xgrid table{border-collapse:collapse;table-layout:fixed;width:max-content}
+.xgrid th,.xgrid td{height:21px;padding:0 4px;border:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:13px;text-align:left;font-weight:400}
+.xgrid thead th{position:sticky;top:0;z-index:3;background:#f3f3f3;color:#444;text-align:center;border-color:#d0d0d0;font-size:12px}
+.xgrid th.rh{position:sticky;left:0;z-index:2;background:#f3f3f3;color:#444;text-align:center;border-color:#d0d0d0;font-size:12px}
+.xgrid thead th.corner{left:0;z-index:4}
+.xgrid thead th.hl,.xgrid th.rh.hl{background:#d3e5da;color:#185c37;font-weight:700}
+.xgrid thead th.hl{border-bottom:2px solid #217346}.xgrid th.rh.hl{border-right:2px solid #217346}
+.xgrid td.hd{font-weight:700;background:#e8f1ec;border-bottom:1px solid #9bc1ab}
+.xgrid td.sel{outline:2px solid #217346;outline-offset:-2px;background:#fff}
+.xsh{height:28px;background:#f3f3f3;border-top:1px solid #d4d4d4;display:flex;align-items:flex-end;padding:0 6px;gap:2px;flex:none;overflow:hidden}
+.xsh span{padding:0 14px;height:24px;display:grid;place-items:center;color:#444;cursor:pointer;white-space:nowrap;position:relative;border-radius:0 0 4px 4px}
+.xsh span:hover{background:#e6e6e6}
+.xsh span.on{background:#fff;color:#217346;font-weight:700;border-bottom:2px solid #217346;box-shadow:0 0 0 1px #d4d4d4 inset}
+.xsh span.un::after{content:"";position:absolute;right:4px;top:3px;width:6px;height:6px;border-radius:50%;background:#e8590c}
+.xsh .pl{font-size:16px;color:#555;padding:0 10px}
+.xst{height:24px;background:#f3f3f3;border-top:1px solid #d4d4d4;display:flex;align-items:center;padding:0 12px;gap:18px;color:#444;font-size:12px;flex:none}
+.xst .sp{flex:1}.xst a{color:#217346;cursor:pointer;text-decoration:underline}
+
+/* ───── 줄였을 때(반응형) — Excel 방식 ───── */
+.xt{min-width:0;overflow:hidden}
+.xt .fn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xt .sr{min-width:0;white-space:nowrap;overflow:hidden}
+.xtabs{overflow:hidden;white-space:nowrap}
+.xtabs span{flex:none;cursor:pointer}
+.xrib{overflow:hidden;position:relative}
+.xg{flex:none}
+.xg .cl{display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#333;cursor:pointer;flex:1;padding:0 6px;border-radius:3px}
+.xg .cl i{font-style:normal;font-size:22px;line-height:28px}
+.xg .cl:hover{background:#e8e8e8}
+.xg.co{min-width:0;padding:0 4px}
+.xg.co .bd,.xg.co .lb{display:none}
+.xg.co .cl{display:flex}
+.xpop{position:fixed;z-index:60;background:#fff;border:1px solid #c8c8c8;box-shadow:0 4px 14px rgba(0,0,0,.25);padding:8px 10px;display:flex;gap:6px;align-items:center}
+.xsh .nv{display:flex;align-items:center;gap:0;flex:none;padding-right:4px;height:24px;color:#555}
+.xsh .nv b{width:20px;text-align:center;font-size:10px;cursor:pointer;font-weight:400;line-height:24px}
+.xsh .nv b:hover{background:#e0e0e0}
+.xsh .sc{display:flex;align-items:flex-end;gap:2px;overflow:hidden;flex:1;min-width:0}
+.xsh .sc span{flex:none}
+.xsh{overflow:hidden}
+@media(max-height:560px){
+  .xrib{display:none}
+  body.rp .xrib{display:flex;position:absolute;left:0;right:0;top:66px;z-index:6;box-shadow:0 6px 12px rgba(0,0,0,.2);background:#f8f8f8}
+}
+@media(max-width:900px){.xt .as{display:none}}
+@media(max-width:720px){.xt .sr{flex:0 0 30px;max-width:30px;margin:0;font-size:0;padding:0;justify-content:center}.xt .sr::before{content:"🔍";font-size:13px}}
+@media(max-width:560px){.xt .usr{display:none}.xfb .fx{display:none}.xfb .nb{width:60px;padding:0 6px}.xst .z{display:none}}
+@media(max-width:420px){.xtabs span{padding:0 8px}.xst{gap:10px}}
 </style>
 </head>
 <body>
@@ -148,7 +224,7 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
   <div class="top">
     <div class="l"><div class="lg">M</div><span class="ttl" id="appName"></span></div>
     <div class="search"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.73 14.44a6.5 6.5 0 1 1 .7-.7l3.42 3.4a.5.5 0 0 1-.63.77l-.07-.06zm-.71-.71A5.5 5.5 0 0 0 15 9.5a5.5 5.5 0 1 0-1.98 4.23"/></svg><input id="q" placeholder="검색(채팅방 이름)" autocomplete="off"></div>
-    <div class="r"><span id="who"></span><button id="mgr" class="hide">멤버 관리</button><button id="out">로그아웃</button></div>
+    <div class="r"><span id="who"></span><button id="xlOpen" style="color:#107C41;border-color:#107C41;font-weight:600">엑셀로 보기</button><button id="mgr" class="hide">멤버 관리</button><button id="out">로그아웃</button></div>
   </div>
   <div class="body" id="body">
     <nav class="rail">
@@ -184,6 +260,23 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
   <div class="err" id="gerr"></div>
   <button class="btn" id="gsave">저장</button><button class="btn sub" id="gdel">그룹 삭제</button><button class="btn sub" id="gclose">닫기</button>
 </div></div>
+<div id="xl">
+  <div class="xt"><span class="lg">X</span><span class="as">자동 저장 <span class="tg"></span></span><span class="fn">모임챗_대화내용.xlsx ▾</span><div class="sr">🔍 검색 (Alt+Q)</div><span class="usr">장병현</span></div>
+  <div class="xtabs"><span>파일</span><span class="on">홈</span><span>삽입</span><span>그리기</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span><span>도움말</span></div>
+  <div class="xrib">
+    <div class="xg"><div class="bd"><div class="xb"><i>📋</i>붙여넣기</div><div class="xs"><div>✂ 잘라내기</div><div>⎘ 복사</div><div>🖌 서식 복사</div></div></div><div class="lb">클립보드</div></div>
+    <div class="xg" style="min-width:190px"><div class="bd"><div class="xs"><div><span class="xbox" style="width:96px">맑은 고딕</span><span class="xbox">11</span></div><div><b class="xsm">가</b><i class="xsm">가</i><u class="xsm">가</u><span class="xsm">⊞</span><span class="xsm">🎨</span><span class="xsm">A</span></div></div></div><div class="lb">글꼴</div></div>
+    <div class="xg"><div class="bd"><div class="xs"><div><span class="xsm">≡</span><span class="xsm">≡</span><span class="xsm">≡</span></div><div><span class="xsm">⇤</span><span class="xsm">⇥</span><span class="xbox">병합하고 가운데</span></div></div></div><div class="lb">맞춤</div></div>
+    <div class="xg"><div class="bd"><div class="xs"><div><span class="xbox" style="width:80px">일반</span></div><div><span class="xsm">₩</span><span class="xsm">%</span><span class="xsm">,</span></div></div></div><div class="lb">표시 형식</div></div>
+    <div class="xg"><div class="bd"><div class="xb"><i>▦</i>조건부 서식</div><div class="xb"><i>▤</i>표 서식</div><div class="xb"><i>▭</i>셀 스타일</div></div><div class="lb">스타일</div></div>
+    <div class="xg"><div class="bd"><div class="xb"><i>＋</i>삽입</div><div class="xb"><i>－</i>삭제</div><div class="xb"><i>▥</i>서식</div></div><div class="lb">셀</div></div>
+    <div class="xg"><div class="bd"><div class="xb"><i>Σ</i>자동 합계</div><div class="xb"><i>⇅</i>정렬 및 필터</div><div class="xb"><i>🔎</i>찾기</div></div><div class="lb">편집</div></div>
+  </div>
+  <div class="xfb"><div class="nb" id="xnb">C2</div><span class="fx">fx</span><input id="xin" autocomplete="off" spellcheck="false"></div>
+  <div class="xgrid" id="xgrid"></div>
+  <div class="xsh" id="xsh"></div>
+  <div class="xst"><span>준비</span><span class="sp"></span><a id="xback">채팅 화면으로 (Esc)</a><span class="z">▦ ▤ ▥</span><span class="z">100%</span></div>
+</div>
 <div class="toast hide" id="toast"><b id="tt"></b><span id="tb"></span></div>
 
 <script type="module">
@@ -197,7 +290,7 @@ import { getFirestore, collection, doc, addDoc, setDoc, getDocs, getDoc, deleteD
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS = ['#C4314B','#0F7B6C','#B146C2','#CA5010','#0078D4','#5B5FC7'];
-document.title = APP_NAME + " V0.3"; $('#appName').textContent = APP_NAME;
+document.title = APP_NAME + " V0.4"; $('#appName').textContent = APP_NAME;
 
 if (firebaseConfig.apiKey.startsWith("여기에")) {
   $('#err').textContent = "firebase-config.js 에 Firebase 설정값이 아직 없습니다 (docs/SETUP.md).";
@@ -411,6 +504,7 @@ function renderList() {
   document.querySelectorAll('.sec').forEach(e => e.onclick = () => { collapsed[e.dataset.k] = !collapsed[e.dataset.k]; renderList(); });
   const n = rooms.filter(isUnread).length; const bd = document.querySelector('.rail .badge'); if (bd) bd.remove();
   if (n) document.querySelector('.rail .on').insertAdjacentHTML('beforeend', `<span class="badge">${n}</span>`);
+  if (xlOn()) xlTabs();
 }
 document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { filt = b.dataset.f; document.querySelectorAll('.chips button').forEach(x => x.classList.toggle('on', x===b)); renderList(); });
 $('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); renderList(); };
@@ -438,6 +532,7 @@ function open(r) {
   if (r.id in myReads) { snapRead[r.id] = myReads[r.id]; snapDone[r.id] = true; } else { snapRead[r.id] = 0; snapDone[r.id] = false; }
   setHead(r);
   $('#msgs').innerHTML = ''; $('#typing').textContent = '';
+  if (xlOn()) { xsel.auto = true; renderXl(); }
   msgUnsub.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(200)), s => {
     docs = s.docs.map(d=>({id:d.id, ...d.data()})).reverse(); renderMsgs(); markRead(); }));
   msgUnsub.push(onSnapshot(collection(db,'rooms',r.id,'reads'), s => { s.docs.forEach(d => { if (d.id!==me && d.data().at) otherReads[r.id] = Math.max(otherReads[r.id], d.data().at.toMillis()); }); renderMsgs(); }));
@@ -475,6 +570,7 @@ function renderMsgs() {
     html += `<div class="m ${mine?'me':''} ${first?'first':''}">${who}<div class="body2">${meta}<div class="bub">${esc(m.text)}</div>${rd}</div></div>`;
   });
   box.innerHTML = `<div class="col">${html}</div>`; if (atEnd || !box.dataset.init) { box.scrollTop = 1e9; box.dataset.init = 1; }
+  if (xlOn()) renderXl();
 }
 
 /* ───── 보내기·입력 중 ───── */
@@ -502,12 +598,12 @@ function notify(r, m) {
   if (document.hidden || !document.hasFocus()) { startFlash(); winNotify(r); }
 }
 /* 탭 깜빡임: 제목 교대 + 파비콘 빨간 점(개수). 탭으로 돌아오면 해제 */
-let flashTimer = null, flashN = 0, baseTitle = APP_NAME + ' V0.3';
+let flashTimer = null, flashN = 0, baseTitle = APP_NAME + ' V0.4';
 const favEl = document.createElement('link'); favEl.rel = 'icon'; document.head.appendChild(favEl);
 function favicon(n) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  g.fillStyle = '#5b5fc7'; g.beginPath(); g.roundRect(4,4,56,56,14); g.fill();
-  g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText('C', 32, 44);
+  const X = document.body.classList.contains('xl'); g.fillStyle = X ? '#217346' : '#5b5fc7'; g.beginPath(); g.roundRect(4,4,56,56,14); g.fill();
+  g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText(X ? 'X' : 'C', 32, 44);
   if (n) { g.fillStyle = '#e1251a'; g.beginPath(); g.arc(46,18,17,0,7); g.fill();
     g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText(n>9?'9+':String(n), 46, 26); }
   favEl.href = c.toDataURL('image/png');
@@ -524,13 +620,100 @@ function startFlash() {
   flashN++; favicon(flashN);
   if (flashTimer) return;
   let on = false;
-  flashTimer = setInterval(() => { on = !on; document.title = on ? '🔴 새 메시지 ' + flashN + '건' : baseTitle; }, 900);
+  flashTimer = setInterval(() => { on = !on; document.title = on ? (document.body.classList.contains('xl') ? '● ' + baseTitle : '🔴 새 메시지 ' + flashN + '건') : baseTitle; }, 900);
 }
 function stopFlash() {
   if (flashTimer) { clearInterval(flashTimer); flashTimer = null; }
   flashN = 0; favicon(0); document.title = baseTitle;
 }
 document.addEventListener('click', () => { ac = ac || (window.AudioContext ? new AudioContext() : null); }, {once:true});
+
+/* ───── 엑셀 보기 (같은 대화를 시트처럼 표시 · V0.4) ───── */
+const XCOLS = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+const XW = [130,90,640,64,64,64,64,64,64,64,64,64];
+const XLTITLE = '모임챗_대화내용.xlsx - Excel';
+let xsel = {r:0, c:2, auto:true}, xRowsN = 0;
+const xlOn = () => document.body.classList.contains('xl');
+const p2 = n => String(n).padStart(2,'0');
+function xlRows() {
+  const rows = [['일시','보낸 사람','내용']];
+  docs.forEach(m => { const d = new Date(m.createdAt ? m.createdAt.toMillis() : Date.now());
+    rows.push([`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`, memberName(m.from), String(m.text).replace(/\s*\n\s*/g,' ')]); });
+  return rows;
+}
+function xlTabs() {
+  const sh = $('#xsh'); if (!sh) return;
+  const prev = sh.querySelector('.sc'), keepL = prev ? prev.scrollLeft : 0;
+  sh.innerHTML = '<div class="nv"><b id="xpv">◀</b><b id="xnx">▶</b></div><div class="sc">' +
+    rooms.map(r => `<span class="${cur&&cur.id===r.id?'on':''} ${isUnread(r)?'un':''}" data-id="${esc(r.id)}">${esc(r.name)}</span>`).join('') + '<span class="pl">＋</span></div>';
+  const sc = sh.querySelector('.sc'); sc.scrollLeft = keepL;
+  $('#xpv').onclick = () => sc.scrollBy({left:-120, behavior:'smooth'});
+  $('#xnx').onclick = () => sc.scrollBy({left:120, behavior:'smooth'});
+  sc.querySelectorAll('span[data-id]').forEach(e => e.onclick = () => { xsel.auto = true; open(rooms.find(r=>r.id===e.dataset.id)); $('#xin').focus(); });
+  const onTab = sc.querySelector('.on'); if (onTab) onTab.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function renderXl() {
+  const rows = xlRows(), n = Math.max(rows.length+28, 42); xRowsN = rows.length;
+  if (xsel.auto) { xsel.r = rows.length; xsel.c = 2; }
+  let h = '<table><colgroup><col style="width:46px">' + XW.map(w=>`<col style="width:${w}px">`).join('') + '</colgroup><thead><tr><th class="corner"></th>' +
+    XCOLS.map((c,i)=>`<th class="${xsel.c===i?'hl':''}">${c}</th>`).join('') + '</tr></thead><tbody>';
+  for (let r = 0; r < n; r++) {
+    h += `<tr><th class="rh ${xsel.r===r?'hl':''}">${r+1}</th>`;
+    for (let c = 0; c < XCOLS.length; c++) {
+      const v = (rows[r] && rows[r][c] != null) ? rows[r][c] : '';
+      h += `<td data-r="${r}" data-c="${c}" class="${r===0&&c<3?'hd':''} ${xsel.r===r&&xsel.c===c?'sel':''}">${esc(String(v))}</td>`;
+    }
+    h += '</tr>';
+  }
+  $('#xgrid').innerHTML = h + '</tbody></table>';
+  document.querySelectorAll('#xgrid td').forEach(td => {
+    td.onclick = () => { const r = +td.dataset.r, c = +td.dataset.c; xsel = {r, c, auto:(r===xRowsN && c===2)}; renderXl(); $('#xin').focus(); };
+  });
+  const cell = (rows[xsel.r] || [])[xsel.c], filled = cell != null && cell !== '', xin = $('#xin');
+  $('#xnb').textContent = XCOLS[xsel.c] + (xsel.r+1);
+  const keep = !filled && !xin.readOnly && document.activeElement === xin;   // 입력 중인 글은 새 메시지가 와도 보존
+  if (!keep) xin.value = filled ? cell : '';
+  xin.readOnly = filled; xin.placeholder = filled ? '' : '여기에 입력하고 Enter = 메시지 전송';
+  xlTabs();
+  const s = document.querySelector('#xgrid td.sel'); if (s) s.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function setXl(on) {
+  document.body.classList.toggle('xl', on);
+  baseTitle = on ? XLTITLE : APP_NAME + ' V0.4'; document.title = baseTitle; favicon(flashN);
+  if (on) { xsel.auto = true; renderXl(); fitRib(); setTimeout(() => $('#xin').focus(), 0); } else { $('#ta').focus(); }
+}
+$('#xin').addEventListener('input', e => { if (e.target.readOnly) return; $('#ta').value = e.target.value; $('#ta').dispatchEvent(new Event('input')); });
+$('#xin').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && !e.target.readOnly) {
+    const v = e.target.value.trim(); if (!v || !cur) return;
+    $('#ta').value = v; e.target.value = ''; xsel.auto = true; send();
+  }
+});
+$('#xlOpen').onclick = () => setXl(true); $('#xback').onclick = () => setXl(false);
+document.addEventListener('keydown', e => {
+  const on = xlOn();
+  if (e.key === 'Escape' && on && !e.isComposing) { setXl(false); return; }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'x') { e.preventDefault(); setXl(!on); return; }
+  if (on && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.length === 1 && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName) && !$('#xin').readOnly) $('#xin').focus();
+});
+/* ───── 리본 접힘(오른쪽 그룹부터) · 낮은 창에서 리본 숨김 ───── */
+const XGI=['📋','A','≡','%','▦','▥','Σ'];
+document.querySelectorAll('.xrib .xg').forEach((g,i)=>{
+  const lb=g.querySelector('.lb').textContent;
+  g.insertAdjacentHTML('afterbegin',`<div class="cl"><i>${XGI[i]}</i><span>${lb} ▾</span></div>`);
+  g.querySelector('.cl').onclick=ev=>{ev.stopPropagation();const open=document.querySelector('.xpop');closeGp();if(!open||open.dataset.g!==String(i))openGp(g,i)};
+});
+function openGp(g,i){const r=g.getBoundingClientRect(),p=document.createElement('div');p.className='xpop';p.dataset.g=i;p.innerHTML=g.querySelector('.bd').innerHTML;
+  p.style.top=r.bottom+'px';p.style.left=Math.max(0,Math.min(r.left,innerWidth-280))+'px';$('#xl').appendChild(p)}
+function closeGp(){document.querySelectorAll('.xpop').forEach(e=>e.remove())}
+function fitRib(){
+  const rb=$('.xrib');if(!document.body.classList.contains('xl')||!rb.clientWidth)return;
+  const gs=[...rb.querySelectorAll('.xg')];gs.forEach(g=>g.classList.remove('co'));
+  for(let i=gs.length-1;i>=0&&rb.scrollWidth>rb.clientWidth+1;i--)gs[i].classList.add('co');
+}
+window.addEventListener('resize',()=>{closeGp();fitRib()});
+document.querySelectorAll('.xtabs span').forEach(t=>t.onclick=ev=>{ev.stopPropagation();document.querySelectorAll('.xtabs span').forEach(x=>x.classList.toggle('on',x===t));document.body.classList.toggle('rp');closeGp();setTimeout(fitRib,0)});
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.xpop,.xg,.xtabs'))closeGp();if(!e.target.closest('.xrib,.xtabs'))document.body.classList.remove('rp')});
 </script>
 </body>
 </html>
