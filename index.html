@@ -447,7 +447,8 @@ function open(r) {
   renderList();
 }
 $('#back').onclick = () => $('#body').classList.remove('inchat');
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { markRead(); document.title = APP_NAME + " V0.3"; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { markRead(); stopFlash(); } });
+window.addEventListener('focus', () => stopFlash());
 let lastRead = 0;
 function markRead() {
   if (!cur || document.hidden || Date.now()-lastRead < 1500) return; lastRead = Date.now();
@@ -498,7 +499,36 @@ function beep() { try { ac = ac || new AudioContext(); const o = ac.createOscill
 function notify(r, m) {
   beep(); $('#tt').textContent = (r.type==='dm' ? r.name : (r.type==='grp'?'👥 ':'# ')+r.name + ' · ' + memberName(m.from)); $('#tb').textContent = m.text.slice(0,60);
   $('#toast').classList.remove('hide'); setTimeout(()=>$('#toast').classList.add('hide'), 3500);
-  if (document.hidden) document.title = '(새 메시지) ' + APP_NAME;
+  if (document.hidden || !document.hasFocus()) { startFlash(); winNotify(r); }
+}
+/* 탭 깜빡임: 제목 교대 + 파비콘 빨간 점(개수). 탭으로 돌아오면 해제 */
+let flashTimer = null, flashN = 0, baseTitle = APP_NAME + ' V0.3';
+const favEl = document.createElement('link'); favEl.rel = 'icon'; document.head.appendChild(favEl);
+function favicon(n) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#5b5fc7'; g.beginPath(); g.roundRect(4,4,56,56,14); g.fill();
+  g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText('C', 32, 44);
+  if (n) { g.fillStyle = '#e1251a'; g.beginPath(); g.arc(46,18,17,0,7); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.fillText(n>9?'9+':String(n), 46, 26); }
+  favEl.href = c.toDataURL('image/png');
+}
+favicon(0);
+/* 윈도우 알림(토스트): 내용은 숨기고 '새 메시지'만. 클릭하면 이 창으로 이동 */
+function winNotify() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try { const n = new Notification('새 메시지', {body: APP_NAME + '에 새 메시지가 도착했습니다', tag: 'moim-new', renotify: true, silent: true});
+    n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
+}
+document.addEventListener('click', () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }, {once:true});
+function startFlash() {
+  flashN++; favicon(flashN);
+  if (flashTimer) return;
+  let on = false;
+  flashTimer = setInterval(() => { on = !on; document.title = on ? '🔴 새 메시지 ' + flashN + '건' : baseTitle; }, 900);
+}
+function stopFlash() {
+  if (flashTimer) { clearInterval(flashTimer); flashTimer = null; }
+  flashN = 0; favicon(0); document.title = baseTitle;
 }
 document.addEventListener('click', () => { ac = ac || (window.AudioContext ? new AudioContext() : null); }, {once:true});
 </script>
