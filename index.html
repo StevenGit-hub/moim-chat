@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="doc-version" content="V0.2">
+<title>모임챗 V0.2</title>
+<style>
+:root{--accent:#5B5FC7;--accent-d:#4F52B2;--accent-l:#E8EBFA;--bg:#F5F5F5;--panel:#fff;--line:#E0E0E0;--text:#242424;--sub:#616161;--rail:#EBEBEB;--mine:#E8EBFA;--online:#6BB700;--busy:#C4314B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR','Segoe UI',system-ui,sans-serif;color:var(--text);background:var(--bg);height:100dvh;overflow:hidden;font-size:14px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hide{display:none!important}
+/* 로그인 */
+#login{height:100dvh;display:grid;place-items:center;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px;width:min(380px,100%);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.card .lg{width:44px;height:44px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px;margin-bottom:14px}
+.card h1{font-size:20px;margin-bottom:4px}.card p{color:var(--sub);font-size:13px;margin-bottom:16px;line-height:1.5}
+.card input{width:100%;height:38px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;margin-bottom:10px;outline:0}
+.card input:focus{border-bottom-color:var(--accent)}
+.btn{width:100%;height:38px;border-radius:6px;background:var(--accent);color:#fff;font-weight:600}
+.btn:hover{background:var(--accent-d)}
+.btn.sub{background:#fff;color:var(--accent);border:1px solid var(--line);margin-top:8px}
+.err{color:var(--busy);font-size:12px;min-height:18px;margin-bottom:6px}
+/* 앱 */
+.app{display:grid;grid-template-rows:48px 1fr;height:100dvh}
+.top{display:flex;align-items:center;background:var(--rail);border-bottom:1px solid var(--line);padding:0 14px;gap:12px}
+.top .lg{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.top .ttl{font-weight:600}.top .sp{flex:1}.top .who{color:var(--sub);font-size:13px}
+.top button{font-size:12px;color:var(--sub);padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.body{display:grid;grid-template-columns:320px 1fr;min-height:0}
+.list{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.list h2{font-size:18px;padding:14px 16px 6px}
+.scroll{overflow:auto;flex:1}
+.sec{padding:10px 16px 4px;font-size:12px;color:var(--sub);font-weight:600}
+.item{display:flex;gap:10px;padding:9px 14px;cursor:pointer;align-items:center;position:relative}
+.item:hover{background:var(--bg)}.item.on{background:var(--accent-l)}
+.item.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.item .mid{flex:1;min-width:0}
+.item .nm{display:flex;justify-content:space-between;gap:6px}
+.item .nm b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tm{font-size:11px;color:var(--sub);flex:none}
+.item .pv{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.item.unread .nm b,.item.unread .pv{color:var(--text);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex:none}
+.ch{width:36px;height:36px;border-radius:6px;background:var(--accent-l);color:var(--accent);display:grid;place-items:center;font-weight:700;flex:none}
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.chead{background:var(--panel);border-bottom:1px solid var(--line);padding:0 18px;height:56px;display:flex;align-items:center;gap:12px}
+.chead .back{display:none;font-size:20px;color:var(--accent)}
+.chead b{font-size:15px}.chead div div{font-size:12px;color:var(--sub)}
+.msgs{flex:1;overflow:auto;padding:18px 24px}
+.day{text-align:center;margin:6px 0 16px;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:12px}
+.day::before,.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.m{display:flex;gap:10px;margin-bottom:12px;max-width:78%}
+.m .bub{background:#fff;border-radius:6px;padding:8px 12px;box-shadow:0 1px 2px rgba(0,0,0,.08);line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.m .meta{font-size:12px;color:var(--sub);margin-bottom:3px}.m .meta b{color:var(--text);margin-right:6px}
+.m.me{margin-left:auto;flex-direction:row-reverse}.m.me .bub{background:var(--mine)}.m.me .meta{text-align:right}
+.rd{font-size:11px;color:var(--sub);margin-top:3px;text-align:right}.rd.seen{color:var(--accent)}
+.typing{height:22px;padding:0 24px;font-size:12px;color:var(--sub)}
+.compose{background:var(--panel);margin:0 20px 16px;border:1px solid var(--line);border-radius:8px;border-bottom:2px solid var(--line);display:flex;align-items:flex-end}
+.compose:focus-within{border-bottom-color:var(--accent)}
+.compose textarea{flex:1;border:0;outline:0;resize:none;padding:12px 14px;font:inherit;height:46px;max-height:140px;background:none}
+.compose .send{width:40px;height:34px;margin:6px;border-radius:6px;background:var(--accent);color:#fff}
+.compose .send:hover{background:var(--accent-d)}
+.toast{position:fixed;right:18px;bottom:18px;width:290px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:12px 14px;z-index:9}
+.toast b{display:block;font-size:13px}.toast span{font-size:12px;color:var(--sub)}
+@media(max-width:760px){
+  .body{grid-template-columns:1fr}
+  .chat{display:none}.body.inchat .list{display:none}.body.inchat .chat{display:flex}
+  .chead .back{display:block}.msgs{padding:12px}.m{max-width:90%}.compose{margin:0 10px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="login">
+  <div class="card">
+    <div class="lg">M</div>
+    <h1 id="lgTitle">로그인</h1>
+    <p id="lgDesc">초대된 메일주소로만 들어올 수 있습니다.</p>
+    <input id="em" type="email" placeholder="메일주소" autocomplete="username">
+    <input id="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+    <div class="err" id="err"></div>
+    <button class="btn" id="go">로그인</button>
+    <button class="btn sub" id="sw">처음이라면 가입하기</button>
+    <button class="btn sub hide" id="rf">메일 인증했어요 (새로고침)</button>
+    <button class="btn sub hide" id="rs">인증 메일 다시 보내기</button>
+  </div>
+</div>
+
+<!-- 앱 -->
+<div class="app hide" id="app">
+  <div class="top"><div class="lg">M</div><span class="ttl" id="appName"></span><span class="sp"></span><span class="who" id="who"></span><button id="out">로그아웃</button></div>
+  <div class="body" id="body">
+    <aside class="list"><h2>채팅</h2><div class="scroll" id="list"></div></aside>
+    <main class="chat" id="chat">
+      <div class="chead"><button class="back" id="back">‹</button><div id="hav"></div><div><b id="ht"></b><div id="hs"></div></div></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="typing" id="typing"></div>
+      <div class="compose"><textarea id="ta" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea><button class="send" id="send">➤</button></div>
+    </main>
+  </div>
+</div>
+<div class="toast hide" id="toast"><b id="tt"></b><span id="tb"></span></div>
+
+<script type="module">
+import { firebaseConfig, MEMBERS, APP_NAME, RETENTION_DAYS } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+         sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, setDoc, getDocs, writeBatch, query, orderBy, limit, where,
+         onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = ['#C4314B','#0F7B6C','#B146C2','#CA5010','#0078D4','#5B5FC7'];
+document.title = APP_NAME + " V0.2"; $('#appName').textContent = APP_NAME;
+
+if (firebaseConfig.apiKey.startsWith("여기에")) {
+  $('#err').textContent = "firebase-config.js 에 Firebase 설정값이 아직 없습니다 (docs/SETUP.md).";
+  $('#go').disabled = true;
+}
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const memberName = e => (MEMBERS.find(m => m.email === e) || {name: e.split('@')[0]}).name;
+const colorOf = e => COLORS[[...e].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
+
+/* ───── 로그인 화면 ───── */
+let signup = false;
+const setMode = s => { signup = s;
+  $('#lgTitle').textContent = s ? '가입' : '로그인';
+  $('#go').textContent = s ? '가입하기' : '로그인';
+  $('#sw').textContent = s ? '이미 가입했다면 로그인' : '처음이라면 가입하기';
+  $('#pw').autocomplete = s ? 'new-password' : 'current-password'; };
+$('#sw').onclick = () => { $('#err').textContent=''; setMode(!signup); };
+const errMsg = c => ({
+  'auth/invalid-credential':'메일 또는 비밀번호가 맞지 않습니다.','auth/wrong-password':'비밀번호가 맞지 않습니다.',
+  'auth/user-not-found':'가입되지 않은 메일입니다. 먼저 가입해 주세요.','auth/email-already-in-use':'이미 가입된 메일입니다. 로그인해 주세요.',
+  'auth/weak-password':'비밀번호는 6자 이상이어야 합니다.','auth/invalid-email':'메일 형식이 올바르지 않습니다.',
+  'auth/too-many-requests':'시도가 너무 많습니다. 잠시 후 다시 해 주세요.' }[c] || ('오류: ' + c));
+$('#go').onclick = async () => {
+  const email = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
+  $('#err').textContent = '';
+  if (!MEMBERS.some(m => m.email === email)) { $('#err').textContent = '초대되지 않은 메일입니다.'; return; }
+  try {
+    if (signup) { const c = await createUserWithEmailAndPassword(auth, email, pw); await sendEmailVerification(c.user); }
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) { $('#err').textContent = errMsg(e.code); }
+};
+$('#pw').addEventListener('keydown', e => { if (e.key==='Enter') $('#go').click(); });
+$('#rf').onclick = async () => { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); location.reload(); };
+$('#rs').onclick = async () => { try { await sendEmailVerification(auth.currentUser); $('#err').textContent='인증 메일을 다시 보냈습니다.'; } catch(e){ $('#err').textContent=errMsg(e.code);} };
+$('#out').onclick = () => signOut(auth);
+
+/* ───── 상태 ───── */
+let me = null, rooms = [], cur = null, unsubs = [], roomUnsubs = [], lastInfo = {}, myReads = {}, otherReads = {}, otherTyping = {};
+const lastSeenMsg = {};   // 알림 중복 방지
+
+onAuthStateChanged(auth, user => {
+  unsubs.forEach(u => u()); unsubs = []; roomUnsubs.forEach(u=>u()); roomUnsubs = [];
+  if (!user) { $('#login').classList.remove('hide'); $('#app').classList.add('hide'); ['#rf','#rs'].forEach(s=>$(s).classList.add('hide')); ['#go','#sw'].forEach(s=>$(s).classList.remove('hide')); return; }
+  if (!user.emailVerified) {   // 메일 인증 전
+    $('#login').classList.remove('hide'); $('#app').classList.add('hide');
+    $('#lgTitle').textContent = '메일 인증 필요';
+    $('#lgDesc').textContent = user.email + ' 로 인증 메일을 보냈습니다. 메일의 링크를 누른 뒤 아래 버튼을 눌러 주세요. (스팸함도 확인)';
+    ['#em','#pw'].forEach(s=>$(s).classList.add('hide')); ['#go','#sw'].forEach(s=>$(s).classList.add('hide')); ['#rf','#rs'].forEach(s=>$(s).classList.remove('hide'));
+    return;
+  }
+  start(user.email);
+});
+
+function start(email) {
+  me = email;
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide'); $('#who').textContent = memberName(me);
+  rooms = [{id:'general', type:'ch', name:'일반'}].concat(
+    MEMBERS.filter(m => m.email !== me).map(m => ({id:[me,m.email].sort().join('__'), type:'dm', who:m.email, name:m.name})));
+  cleanup();
+  rooms.forEach(r => {
+    roomUnsubs.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(1)), snap => {
+      const d = snap.docs[0]; if (!d) return;
+      const m = d.data(), t = m.createdAt ? m.createdAt.toMillis() : Date.now();
+      const first = !(r.id in lastSeenMsg); const isNew = lastSeenMsg[r.id] !== d.id; lastSeenMsg[r.id] = d.id;
+      lastInfo[r.id] = {text:m.text, from:m.from, t};
+      if (!first && isNew && m.from !== me && !(cur && cur.id===r.id && !document.hidden)) notify(r, m);
+      renderList();
+    }));
+    roomUnsubs.push(onSnapshot(doc(db,'rooms',r.id,'reads',me), s => { myReads[r.id] = s.exists() && s.data().at ? s.data().at.toMillis() : 0; renderList(); }));
+  });
+  open(rooms[rooms.length>1 ? 1 : 0]);   // 처음엔 1:1 방, 없으면 일반
+  history.replaceState(null,'','#');
+}
+
+/* 오래된 메시지 정리 (서버 코드가 없는 무료 구조라 접속할 때 한다) */
+async function cleanup() {
+  const cutoff = Timestamp.fromMillis(Date.now() - RETENTION_DAYS*86400000);
+  for (const r of rooms) {
+    try {
+      const s = await getDocs(query(collection(db,'rooms',r.id,'messages'), where('createdAt','<',cutoff), limit(400)));
+      if (s.empty) continue; const b = writeBatch(db); s.docs.forEach(d=>b.delete(d.ref)); await b.commit();
+    } catch(e) { console.warn('정리 실패', r.id, e.code); }
+  }
+}
+
+/* ───── 목록 ───── */
+const fmt = t => { const d=new Date(t), n=new Date(); const same = d.toDateString()===n.toDateString();
+  const h=d.getHours(); const hm=(h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');
+  return same ? hm : `${d.getMonth()+1}/${d.getDate()}`; };
+function renderList() {
+  const row = r => { const li = lastInfo[r.id], un = li && li.from!==me && li.t > (myReads[r.id]||0);
+    const ico = r.type==='dm' ? `<div class="av" style="background:${colorOf(r.who)}">${esc(r.name[0])}</div>` : `<div class="ch">#</div>`;
+    return `<div class="item ${cur&&cur.id===r.id?'on':''} ${un?'unread':''}" data-id="${esc(r.id)}">${ico}
+      <div class="mid"><div class="nm"><b>${esc(r.name)}</b><span class="tm">${li?fmt(li.t):''}</span></div>
+      <div class="pv">${li?esc((li.from===me?'나: ':'')+li.text):'대화를 시작해 보세요'}</div></div>${un?'<span class="dot"></span>':''}</div>`; };
+  $('#list').innerHTML = `<div class="sec">채널</div>${rooms.filter(r=>r.type==='ch').map(row).join('')}<div class="sec">1:1 채팅</div>${rooms.filter(r=>r.type==='dm').map(row).join('')}`;
+  document.querySelectorAll('.item').forEach(e => e.onclick = () => open(rooms.find(r=>r.id===e.dataset.id)));
+}
+
+/* ───── 방 열기 ───── */
+let msgUnsub = [], docs = [];
+function open(r) {
+  msgUnsub.forEach(u=>u()); msgUnsub = []; cur = r; docs = []; otherReads[r.id] = 0; otherTyping[r.id] = 0;
+  $('#body').classList.add('inchat');
+  $('#hav').innerHTML = r.type==='dm' ? `<div class="av" style="background:${colorOf(r.who)}">${esc(r.name[0])}</div>` : `<div class="ch">#</div>`;
+  $('#ht').textContent = r.name; $('#hs').textContent = r.type==='dm' ? r.who : `멤버 ${MEMBERS.length}명`;
+  $('#msgs').innerHTML = ''; $('#typing').textContent = '';
+  msgUnsub.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(200)), s => {
+    docs = s.docs.map(d=>({id:d.id, ...d.data()})).reverse(); renderMsgs(); markRead(); }));
+  msgUnsub.push(onSnapshot(collection(db,'rooms',r.id,'reads'), s => { s.docs.forEach(d => { if (d.id!==me && d.data().at) otherReads[r.id] = Math.max(otherReads[r.id], d.data().at.toMillis()); }); renderMsgs(); }));
+  msgUnsub.push(onSnapshot(collection(db,'rooms',r.id,'typing'), s => {
+    let who = null; s.docs.forEach(d => { if (d.id!==me && d.data().at && Date.now()-d.data().at.toMillis() < 5000) who = d.id; });
+    $('#typing').textContent = who ? `${memberName(who)}님이 입력 중…` : ''; }));
+  renderList();
+}
+$('#back').onclick = () => $('#body').classList.remove('inchat');
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { markRead(); document.title = APP_NAME + " V0.2"; } });
+let lastRead = 0;
+function markRead() {
+  if (!cur || document.hidden || Date.now()-lastRead < 1500) return; lastRead = Date.now();
+  setDoc(doc(db,'rooms',cur.id,'reads',me), {at: serverTimestamp()}).catch(()=>{});
+}
+
+/* ───── 메시지 그리기 ───── */
+function renderMsgs() {
+  if (!cur) return; const box = $('#msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let html = '', day = '', lastMineIdx = -1;
+  docs.forEach((m,i) => { if (m.from===me) lastMineIdx = i; });
+  docs.forEach((m,i) => {
+    const t = m.createdAt ? m.createdAt.toMillis() : Date.now(), d = new Date(t), ds = d.toDateString();
+    if (ds !== day) { day = ds; html += `<div class="day">${d.getMonth()+1}월 ${d.getDate()}일</div>`; }
+    const mine = m.from===me, h = d.getHours(), tm = (h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');
+    const av = mine ? '' : `<div class="av" style="background:${colorOf(m.from)}">${esc(memberName(m.from)[0])}</div>`;
+    let rd = ''; if (mine && i===lastMineIdx) {
+      if (!m.createdAt) rd = '<div class="rd">전송 중…</div>';
+      else if (cur.type==='dm') rd = (otherReads[cur.id] >= t) ? '<div class="rd seen">✓✓ 읽음</div>' : '<div class="rd">✓ 전송됨</div>';
+      else rd = '<div class="rd">✓ 전송됨</div>'; }
+    html += `<div class="m ${mine?'me':''}">${av}<div><div class="meta"><b>${mine?'':esc(memberName(m.from))}</b>${tm}</div><div class="bub">${esc(m.text)}</div>${rd}</div></div>`;
+  });
+  box.innerHTML = html; if (atEnd || !box.dataset.init) { box.scrollTop = 1e9; box.dataset.init = 1; }
+}
+
+/* ───── 보내기·입력 중 ───── */
+async function send() {
+  const v = $('#ta').value.trim(); if (!v || !cur) return; $('#ta').value = ''; $('#ta').style.height = '46px';
+  try { await addDoc(collection(db,'rooms',cur.id,'messages'), {from:me, text:v.slice(0,2000), createdAt:serverTimestamp()});
+        setDoc(doc(db,'rooms',cur.id,'typing',me), {at: Timestamp.fromMillis(0)}).catch(()=>{}); }
+  catch(e) { alert('전송 실패: ' + e.code); $('#ta').value = v; }
+}
+$('#send').onclick = send;
+let lastTyp = 0;
+$('#ta').addEventListener('input', e => {
+  e.target.style.height = '46px'; e.target.style.height = Math.min(e.target.scrollHeight,140)+'px';
+  if (cur && Date.now()-lastTyp > 2500) { lastTyp = Date.now(); setDoc(doc(db,'rooms',cur.id,'typing',me), {at: serverTimestamp()}).catch(()=>{}); }
+});
+$('#ta').addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+
+/* ───── 알림 (페이지가 열려 있을 때) ───── */
+let ac = null;
+function beep() { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain();
+  o.connect(g); g.connect(ac.destination); o.frequency.value = 880; g.gain.setValueAtTime(.08, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+.25); o.start(); o.stop(ac.currentTime+.25); } catch(e){} }
+function notify(r, m) {
+  beep(); $('#tt').textContent = (r.type==='dm' ? r.name : '# '+r.name + ' · ' + memberName(m.from)); $('#tb').textContent = m.text.slice(0,60);
+  $('#toast').classList.remove('hide'); setTimeout(()=>$('#toast').classList.add('hide'), 3500);
+  if (document.hidden) document.title = '(새 메시지) ' + APP_NAME;
+}
+document.addEventListener('click', () => { ac = ac || (window.AudioContext ? new AudioContext() : null); }, {once:true});
+</script>
+</body>
+</html>
