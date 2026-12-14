@@ -110,6 +110,7 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
 .mrow input{width:110px;margin:0;height:32px}
 .mrow button{font-size:12px;color:var(--busy);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:#fff}
 .mrow button:disabled{color:#aaa}
+.err .inv2{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:#fff;margin-left:6px}
 .mrow button.inv{color:var(--accent);white-space:nowrap}
 .card .grow input{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
 .grow{display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px solid #f0f0f0;cursor:pointer}
@@ -326,8 +327,8 @@ function renderMembers() {
 }
 $('#mgr').onclick = () => { $('#merr').textContent=''; renderMembers(); $('#mm').classList.remove('hide'); };
 /* 초대 메일: 서버 없이 보낼 수 있도록, 관리자의 Gmail 웹 '메일 쓰기' 창에 받는 사람·제목·본문을 채워 새 탭으로 연다(보내기는 관리자가 직접 누름) */
-function inviteMail(email) {
-  const name = memberName(email), url = location.origin + location.pathname;
+function inviteMail(email, nm) {
+  const name = nm || memberName(email), url = location.origin + location.pathname;
   const body = `안녕하세요, ${name}님.\n${APP_NAME}에 초대했습니다.\n\n1) 아래 주소에 접속합니다.\n${url}\n\n2) "처음이라면 가입하기"를 눌러 이 메일 주소(${email})로 가입합니다. 비밀번호는 6자 이상입니다.\n\n3) 받은 인증 메일의 링크를 누른 뒤, 앱에서 "메일 인증했어요"를 누르면 들어올 수 있습니다.\n\n초대받은 메일 주소가 아닌 다른 주소로 가입하면 입장할 수 없습니다.`;
   window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent('[' + APP_NAME + '] 초대합니다')}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
 }
@@ -336,7 +337,8 @@ $('#mclose').onclick = () => $('#mm').classList.add('hide');
 $('#nadd').onclick = async () => {
   const e = $('#nem').value.trim().toLowerCase(), n = $('#nnm').value.trim() || e.split('@')[0]; $('#merr').textContent = '';
   if (!/^\S+@\S+\.\S+$/.test(e)) { $('#merr').textContent = '메일 형식이 올바르지 않습니다.'; return; }
-  try { await setDoc(doc(db,'members',e), {name:n}); $('#nem').value = ''; $('#nnm').value = ''; } catch(x) { $('#merr').textContent = '추가 실패: ' + x.code; }
+  try { await setDoc(doc(db,'members',e), {name:n}); $('#nem').value = ''; $('#nnm').value = '';
+    $('#merr').innerHTML = `<span style="color:#0F7B6C">${esc(n)} 님을 추가했습니다.</span><button class="inv2" id="invNow">초대 메일 쓰기</button>`; $('#invNow').onclick = () => inviteMail(e, n); } catch(x) { $('#merr').textContent = '추가 실패: ' + x.code; }
 };
 
 /* ───── 그룹 채팅 만들기·멤버 추가/삭제 ───── */
