@@ -110,6 +110,7 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
 .mrow input{width:110px;margin:0;height:32px}
 .mrow button{font-size:12px;color:var(--busy);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:#fff}
 .mrow button:disabled{color:#aaa}
+.mrow button.inv{color:var(--accent);white-space:nowrap}
 .card .grow input{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
 .grow{display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px solid #f0f0f0;cursor:pointer}
 .grow span{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis}.grow small{color:var(--sub)}
@@ -318,11 +319,18 @@ function setupRooms() {
 function renderMembers() {
   if (!isAdmin) return;
   $('#mlist').innerHTML = members.map(m => `<div class="mrow"><span class="e">${esc(m.email)}</span>
-    <input value="${esc(m.name)}" data-e="${esc(m.email)}"><button data-del="${esc(m.email)}" ${m.email===ADMIN?'disabled':''}>삭제</button></div>`).join('');
+    <input value="${esc(m.name)}" data-e="${esc(m.email)}"><button class="inv" data-inv="${esc(m.email)}" ${m.email===ADMIN?'hidden':''}>초대 메일</button><button data-del="${esc(m.email)}" ${m.email===ADMIN?'disabled':''}>삭제</button></div>`).join('');
   $('#mlist').querySelectorAll('input').forEach(i => i.onchange = () => { const n = i.value.trim(); if (n) setDoc(doc(db,'members',i.dataset.e), {name:n}, {merge:true}).catch(e=>alert('저장 실패: '+e.code)); });
+  $('#mlist').querySelectorAll('button[data-inv]').forEach(b => b.onclick = () => inviteMail(b.dataset.inv));
   $('#mlist').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => { if (confirm(b.dataset.del + ' 을(를) 멤버에서 삭제할까요?')) deleteDoc(doc(db,'members',b.dataset.del)).catch(e=>alert('삭제 실패: '+e.code)); });
 }
 $('#mgr').onclick = () => { $('#merr').textContent=''; renderMembers(); $('#mm').classList.remove('hide'); };
+/* 초대 메일: 서버 없이 보낼 수 있도록, 관리자의 Gmail 웹 '메일 쓰기' 창에 받는 사람·제목·본문을 채워 새 탭으로 연다(보내기는 관리자가 직접 누름) */
+function inviteMail(email) {
+  const name = memberName(email), url = location.origin + location.pathname;
+  const body = `안녕하세요, ${name}님.\n${APP_NAME}에 초대했습니다.\n\n1) 아래 주소에 접속합니다.\n${url}\n\n2) "처음이라면 가입하기"를 눌러 이 메일 주소(${email})로 가입합니다. 비밀번호는 6자 이상입니다.\n\n3) 받은 인증 메일의 링크를 누른 뒤, 앱에서 "메일 인증했어요"를 누르면 들어올 수 있습니다.\n\n초대받은 메일 주소가 아닌 다른 주소로 가입하면 입장할 수 없습니다.`;
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent('[' + APP_NAME + '] 초대합니다')}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+}
 $('#railMgr').onclick = () => $('#mgr').click();
 $('#mclose').onclick = () => $('#mm').classList.add('hide');
 $('#nadd').onclick = async () => {
