@@ -13,9 +13,5 @@ export const MEMBERS = [
   { email: "sungsu.kim@dncompany.com", name: "김성수" },
 ];
 
-// 멤버 관리 권한을 가진 사람 (firestore.rules 의 관리자 메일과 같아야 함)
-export const ADMIN = "bbeang11@gmail.com";
-// 아래 MEMBERS 는 "최초 1회 등록용"입니다. 이후 멤버 추가·삭제는 앱의 [멤버 관리]에서 합니다.
-
 export const APP_NAME = "모임챗";
 export const RETENTION_DAYS = 14;   // 이 기간이 지난 메시지는 접속할 때 자동 삭제
