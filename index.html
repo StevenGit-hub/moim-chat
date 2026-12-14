@@ -198,6 +198,7 @@ body.xl .toast{display:none!important}
 @media(max-width:720px){.xt .sr{flex:0 0 30px;max-width:30px;margin:0;font-size:0;padding:0;justify-content:center}.xt .sr::before{content:"🔍";font-size:13px}}
 @media(max-width:560px){.xt .usr{display:none}.xfb .fx{display:none}.xfb .nb{width:60px;padding:0 6px}.xst .z{display:none}}
 @media(max-width:420px){.xtabs span{padding:0 8px}.xst{gap:10px}}
+.xt .fn{cursor:text}.xt .fn input{height:22px;width:220px;max-width:100%;border:1px solid #fff;border-radius:2px;background:#1e6a3f;color:#fff;font:inherit;padding:0 4px;outline:0}
 </style>
 </head>
 <body>
@@ -261,7 +262,7 @@ body.xl .toast{display:none!important}
   <button class="btn" id="gsave">저장</button><button class="btn sub" id="gdel">그룹 삭제</button><button class="btn sub" id="gclose">닫기</button>
 </div></div>
 <div id="xl">
-  <div class="xt"><span class="lg">X</span><span class="as">자동 저장 <span class="tg"></span></span><span class="fn">모임챗_대화내용.xlsx ▾</span><div class="sr">🔍 검색 (Alt+Q)</div><span class="usr">장병현</span></div>
+  <div class="xt"><span class="lg">X</span><span class="as">자동 저장 <span class="tg"></span></span><span class="fn" id="xfn" title="클릭하면 파일 이름을 바꿀 수 있어요"></span><div class="sr">🔍 검색 (Alt+Q)</div><span class="usr">장병현</span></div>
   <div class="xtabs"><span>파일</span><span class="on">홈</span><span>삽입</span><span>그리기</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span><span>도움말</span></div>
   <div class="xrib">
     <div class="xg"><div class="bd"><div class="xb"><i>📋</i>붙여넣기</div><div class="xs"><div>✂ 잘라내기</div><div>⎘ 복사</div><div>🖌 서식 복사</div></div></div><div class="lb">클립보드</div></div>
@@ -631,7 +632,8 @@ document.addEventListener('click', () => { ac = ac || (window.AudioContext ? new
 /* ───── 엑셀 보기 (같은 대화를 시트처럼 표시 · V0.4) ───── */
 const XCOLS = ['A','B','C','D','E','F','G','H','I','J','K','L'];
 const XW = [130,90,640,64,64,64,64,64,64,64,64,64];
-const XLTITLE = '모임챗_대화내용.xlsx - Excel';
+let xlName = localStorage.getItem('xlName') || '모임챗_대화내용';
+const xlTitle = () => xlName + '.xlsx - Excel';
 let xsel = {r:0, c:2, auto:true}, xRowsN = 0;
 const xlOn = () => document.body.classList.contains('xl');
 const p2 = n => String(n).padStart(2,'0');
@@ -679,7 +681,7 @@ function renderXl() {
 }
 function setXl(on) {
   document.body.classList.toggle('xl', on);
-  baseTitle = on ? XLTITLE : APP_NAME + ' V0.4'; document.title = baseTitle; favicon(flashN);
+  baseTitle = on ? xlTitle() : APP_NAME + ' V0.4'; document.title = baseTitle; favicon(flashN);
   if (on) { xsel.auto = true; renderXl(); fitRib(); setTimeout(() => $('#xin').focus(), 0); } else { $('#ta').focus(); }
 }
 $('#xin').addEventListener('input', e => { if (e.target.readOnly) return; $('#ta').value = e.target.value; $('#ta').dispatchEvent(new Event('input')); });
@@ -688,6 +690,19 @@ $('#xin').addEventListener('keydown', e => {
     const v = e.target.value.trim(); if (!v || !cur) return;
     $('#ta').value = v; e.target.value = ''; xsel.auto = true; send();
   }
+});
+const xfnShow = () => { $('#xfn').textContent = xlName + '.xlsx ▾'; }; xfnShow();
+$('#xfn').addEventListener('click', () => {   // 파일 이름 바꾸기 (이 브라우저에만 저장)
+  const el = $('#xfn'); if (el.querySelector('input')) return;
+  el.innerHTML = '<input id="xfi" maxlength="40">'; const i = $('#xfi'); i.value = xlName; i.focus(); i.select();
+  let done = false;
+  const fin = ok => { if (done) return; done = true;
+    if (ok) { const v = i.value.replace(/\.xlsx$/i,'').replace(/[\\/:*?"<>|]/g,'').trim().slice(0,40);
+      xlName = v || '모임챗_대화내용'; localStorage.setItem('xlName', xlName);
+      if (xlOn()) { baseTitle = xlTitle(); document.title = baseTitle; } }
+    xfnShow(); };
+  i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter' && !e.isComposing) fin(true); else if (e.key==='Escape') fin(false); });
+  i.addEventListener('blur', () => fin(true));
 });
 $('#xlOpen').onclick = () => setXl(true); $('#xback').onclick = () => setXl(false);
 document.addEventListener('keydown', e => {
