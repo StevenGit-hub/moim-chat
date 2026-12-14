@@ -70,6 +70,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .mrow input{width:110px;margin:0;height:32px}
 .mrow button{font-size:12px;color:var(--busy);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:#fff}
 .mrow button:disabled{color:#aaa}
+.chead .gb{margin-left:auto;font-size:12px;color:var(--sub);padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.list h2{display:flex;align-items:center;justify-content:space-between}
+.list h2 button{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:3px 10px;background:#fff}
+.grow{display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.grow span{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis}.grow small{color:var(--sub)}
 .toast{position:fixed;right:18px;bottom:18px;width:290px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:12px 14px;z-index:9}
 .toast b{display:block;font-size:13px}.toast span{font-size:12px;color:var(--sub)}
 @media(max-width:760px){
@@ -102,9 +107,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="app hide" id="app">
   <div class="top"><div class="lg">M</div><span class="ttl" id="appName"></span><span class="sp"></span><span class="who" id="who"></span><button id="mgr" class="hide">멤버 관리</button><button id="out">로그아웃</button></div>
   <div class="body" id="body">
-    <aside class="list"><h2>채팅</h2><div class="scroll" id="list"></div></aside>
+    <aside class="list"><h2>채팅 <button id="gnew">＋ 그룹</button></h2><div class="scroll" id="list"></div></aside>
     <main class="chat" id="chat">
-      <div class="chead"><button class="back" id="back">‹</button><div id="hav"></div><div><b id="ht"></b><div id="hs"></div></div></div>
+      <div class="chead"><button class="back" id="back">‹</button><div id="hav"></div><div><b id="ht"></b><div id="hs"></div></div><button class="gb hide" id="gedit">멤버</button></div>
       <div class="msgs" id="msgs"></div>
       <div class="typing" id="typing"></div>
       <div class="compose"><textarea id="ta" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea><button class="send" id="send">➤</button></div>
@@ -117,6 +122,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <input id="nem" type="email" placeholder="추가할 메일 (소문자)"><input id="nnm" placeholder="이름">
   <div class="err" id="merr"></div>
   <button class="btn" id="nadd">추가</button><button class="btn sub" id="mclose">닫기</button>
+</div></div>
+<div class="modal hide" id="gm"><div class="card">
+  <h1 id="gtitle">새 그룹 채팅</h1><p id="gdesc">그룹 이름을 정하고 함께할 멤버를 고르세요. 선택한 멤버만 이 방을 볼 수 있습니다.</p>
+  <input id="gname" placeholder="그룹 이름 (예: 주말 모임)" maxlength="40">
+  <div id="glist"></div>
+  <div class="err" id="gerr"></div>
+  <button class="btn" id="gsave">저장</button><button class="btn sub" id="gdel">그룹 삭제</button><button class="btn sub" id="gclose">닫기</button>
 </div></div>
 <div class="toast hide" id="toast"><b id="tt"></b><span id="tb"></span></div>
 
@@ -172,7 +184,7 @@ $('#lo').onclick = () => signOut(auth);
 
 /* ───── 상태 ───── */
 let me = null, isAdmin = false, rooms = [], cur = null, unsubs = [], roomUnsubs = [], lastInfo = {}, myReads = {}, otherReads = {}, otherTyping = {};
-let memUnsub = null, cleaned = false;
+let memUnsub = null, grpUnsub = null, cleaned = false, memReady = false, groups = [], pendingOpen = null;
 const lastSeenMsg = {};   // 알림 중복 방지
 
 function resetLogin() {
@@ -180,8 +192,8 @@ function resetLogin() {
   ['#em','#pw','#go','#sw'].forEach(s=>$(s).classList.remove('hide')); ['#rf','#rs','#lo'].forEach(s=>$(s).classList.add('hide'));
 }
 onAuthStateChanged(auth, user => {
-  if (memUnsub) { memUnsub(); memUnsub = null; }
-  roomUnsubs.forEach(u=>u()); roomUnsubs = []; msgUnsub.forEach(u=>u()); msgUnsub = []; cur = null; cleaned = false; members = [];
+  if (memUnsub) { memUnsub(); memUnsub = null; } if (grpUnsub) { grpUnsub(); grpUnsub = null; }
+  roomUnsubs.forEach(u=>u()); roomUnsubs = []; msgUnsub.forEach(u=>u()); msgUnsub = []; cur = null; cleaned = false; members = []; groups = []; memReady = false;
   if (!user) { $('#login').classList.remove('hide'); $('#app').classList.add('hide'); resetLogin(); return; }
   if (!user.emailVerified) {   // 메일 인증 전
     $('#login').classList.remove('hide'); $('#app').classList.add('hide');
@@ -213,15 +225,19 @@ async function start(email) {
   $('#login').classList.add('hide'); $('#app').classList.remove('hide'); $('#mgr').classList.toggle('hide', !isAdmin);
   memUnsub = onSnapshot(collection(db,'members'), s => {
     members = s.docs.map(d => ({email:d.id, name:(d.data().name || d.id.split('@')[0])}));
-    $('#who').textContent = memberName(me); setupRooms(); renderMembers();
+    memReady = true; $('#who').textContent = memberName(me); setupRooms(); renderMembers();
   }, e => console.warn('멤버 목록 실패', e.code));
+  grpUnsub = onSnapshot(query(collection(db,'groups'), where('members','array-contains',me)), s => {
+    groups = s.docs.map(d => ({id:d.id, ...d.data()})); if (memReady) setupRooms();
+  }, e => console.warn('그룹 목록 실패', e.code));
   history.replaceState(null,'','#');
 }
 
 function setupRooms() {
   roomUnsubs.forEach(u=>u()); roomUnsubs = [];
   rooms = [{id:'general', type:'ch', name:'일반'}].concat(
-    members.filter(m => m.email !== me).map(m => ({id:[me,m.email].sort().join('__'), type:'dm', who:m.email, name:m.name})));
+    members.filter(m => m.email !== me).map(m => ({id:[me,m.email].sort().join('__'), type:'dm', who:m.email, name:m.name})))
+    .concat(groups.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g => ({id:'g_'+g.id, type:'grp', gid:g.id, name:g.name, members:g.members||[], createdBy:g.createdBy})));
   if (!cleaned) { cleaned = true; cleanup(); }
   rooms.forEach(r => {
     roomUnsubs.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(1)), snap => {
@@ -235,8 +251,10 @@ function setupRooms() {
     roomUnsubs.push(onSnapshot(doc(db,'rooms',r.id,'reads',me), s => { myReads[r.id] = s.exists() && s.data().at ? s.data().at.toMillis() : 0; renderList(); }));
   });
   const same = cur && rooms.find(r => r.id === cur.id);
-  if (same) { cur = same; $('#ht').textContent = cur.name; $('#hs').textContent = cur.type==='dm' ? cur.who : `멤버 ${members.length}명`; renderList(); }
-  else open(rooms[rooms.length>1 ? 1 : 0]);
+  const want = pendingOpen && rooms.find(r => r.id === pendingOpen); if (want) pendingOpen = null;
+  if (want) open(want);
+  else if (same) { cur = same; $('#ht').textContent = cur.name; $('#hs').textContent = subOf(cur); $('#gedit').classList.toggle('hide', cur.type!=='grp'); renderList(); }
+  else open(rooms.find(r=>r.type==='dm') || rooms[0]);
 }
 
 /* ───── 멤버 관리 (관리자) ───── */
@@ -255,6 +273,47 @@ $('#nadd').onclick = async () => {
   try { await setDoc(doc(db,'members',e), {name:n}); $('#nem').value = ''; $('#nnm').value = ''; } catch(x) { $('#merr').textContent = '추가 실패: ' + x.code; }
 };
 
+/* ───── 그룹 채팅 만들기·멤버 추가/삭제 ───── */
+let editing = null;
+function openGroup(r) {
+  editing = r || null; $('#gerr').textContent = '';
+  const canEdit = !r || r.createdBy === me || isAdmin, owner = r ? r.createdBy : me;
+  $('#gtitle').textContent = r ? '그룹 멤버 관리' : '새 그룹 채팅';
+  $('#gdesc').textContent = r ? (canEdit ? '체크한 멤버만 이 방을 볼 수 있습니다. 체크를 켜면 추가, 끄면 삭제됩니다.' : '그룹을 만든 사람과 관리자만 바꿀 수 있습니다.') : '그룹 이름을 정하고 함께할 멤버를 고르세요. 선택한 멤버만 이 방을 볼 수 있습니다.';
+  $('#gname').value = r ? r.name : ''; $('#gname').disabled = !canEdit;
+  const cur_ = r ? r.members : [], rows = members.filter(m => m.email !== owner).map(m => ({email:m.email, name:m.name}));
+  cur_.forEach(e => { if (e !== owner && !rows.some(x => x.email === e)) rows.push({email:e, name:e.split('@')[0] + ' (미등록)'}); });
+  $('#glist').innerHTML = `<div class="grow"><span><b>${esc(memberName(owner))}</b> <small>${esc(owner)} · 만든 사람</small></span><input type="checkbox" checked disabled></div>` +
+    rows.map(m => `<label class="grow"><span><b>${esc(m.name)}</b> <small>${esc(m.email)}</small></span><input type="checkbox" value="${esc(m.email)}" ${cur_.includes(m.email)?'checked':''} ${canEdit?'':'disabled'}></label>`).join('');
+  $('#gsave').classList.toggle('hide', !canEdit); $('#gdel').classList.toggle('hide', !(r && canEdit));
+  $('#gm').classList.remove('hide');
+}
+$('#gnew').onclick = () => openGroup(null);
+$('#gedit').onclick = () => { if (cur && cur.type === 'grp') openGroup(cur); };
+$('#gclose').onclick = () => $('#gm').classList.add('hide');
+$('#gsave').onclick = async () => {
+  const name = $('#gname').value.trim(), owner = editing ? editing.createdBy : me;
+  const picked = [...document.querySelectorAll('#glist input[value]:checked')].map(i => i.value);
+  if (!name) { $('#gerr').textContent = '그룹 이름을 입력하세요.'; return; }
+  if (!picked.length) { $('#gerr').textContent = '멤버를 한 명 이상 선택하세요.'; return; }
+  const arr = [owner].concat(picked);
+  try {
+    if (editing) await setDoc(doc(db,'groups',editing.gid), {name, members:arr}, {merge:true});
+    else { const ref = await addDoc(collection(db,'groups'), {name, members:arr, createdBy:me, createdAt:serverTimestamp()}); pendingOpen = 'g_' + ref.id; }
+    $('#gm').classList.add('hide');
+  } catch(e) { $('#gerr').textContent = '저장 실패: ' + e.code; }
+};
+$('#gdel').onclick = async () => {
+  if (!editing || !confirm(`'${editing.name}' 그룹을 삭제할까요? 대화 내용도 함께 지워지며 되돌릴 수 없습니다.`)) return;
+  try {
+    for (let i = 0; i < 25; i++) {   // 대화 먼저 삭제(그룹 문서가 있어야 권한이 통과함), 한 번에 400건씩
+      const s = await getDocs(query(collection(db,'rooms','g_'+editing.gid,'messages'), limit(400)));
+      if (s.empty) break; const b = writeBatch(db); s.docs.forEach(d => b.delete(d.ref)); await b.commit();
+    }
+    await deleteDoc(doc(db,'groups',editing.gid)); $('#gm').classList.add('hide');
+  } catch(e) { $('#gerr').textContent = '삭제 실패: ' + e.code; }
+};
+
 /* 오래된 메시지 정리 (서버 코드가 없는 무료 구조라 접속할 때 한다) */
 async function cleanup() {
   const cutoff = Timestamp.fromMillis(Date.now() - RETENTION_DAYS*86400000);
@@ -267,16 +326,18 @@ async function cleanup() {
 }
 
 /* ───── 목록 ───── */
+const subOf = r => r.type==='dm' ? r.who : r.type==='grp' ? `멤버 ${r.members.length}명 · ` + r.members.map(memberName).join(', ') : `멤버 ${members.length}명`;
+const icoOf = (r, cls) => r.type==='dm' ? `<div class="av" style="background:${colorOf(r.who)}">${esc(r.name[0])}</div>` : `<div class="ch">${r.type==='grp'?'👥':'#'}</div>`;
 const fmt = t => { const d=new Date(t), n=new Date(); const same = d.toDateString()===n.toDateString();
   const h=d.getHours(); const hm=(h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');
   return same ? hm : `${d.getMonth()+1}/${d.getDate()}`; };
 function renderList() {
   const row = r => { const li = lastInfo[r.id], un = li && li.from!==me && li.t > (myReads[r.id]||0);
-    const ico = r.type==='dm' ? `<div class="av" style="background:${colorOf(r.who)}">${esc(r.name[0])}</div>` : `<div class="ch">#</div>`;
+    const ico = icoOf(r);
     return `<div class="item ${cur&&cur.id===r.id?'on':''} ${un?'unread':''}" data-id="${esc(r.id)}">${ico}
       <div class="mid"><div class="nm"><b>${esc(r.name)}</b><span class="tm">${li?fmt(li.t):''}</span></div>
       <div class="pv">${li?esc((li.from===me?'나: ':'')+li.text):'대화를 시작해 보세요'}</div></div>${un?'<span class="dot"></span>':''}</div>`; };
-  $('#list').innerHTML = `<div class="sec">채널</div>${rooms.filter(r=>r.type==='ch').map(row).join('')}<div class="sec">1:1 채팅</div>${rooms.filter(r=>r.type==='dm').map(row).join('')}`;
+  $('#list').innerHTML = `<div class="sec">채널</div>${rooms.filter(r=>r.type==='ch').map(row).join('')}<div class="sec">그룹 채팅</div>${rooms.filter(r=>r.type==='grp').map(row).join('') || '<div class="pv" style="padding:4px 16px">＋ 그룹 버튼으로 만들어 보세요</div>'}<div class="sec">1:1 채팅</div>${rooms.filter(r=>r.type==='dm').map(row).join('')}`;
   document.querySelectorAll('.item').forEach(e => e.onclick = () => open(rooms.find(r=>r.id===e.dataset.id)));
 }
 
@@ -285,8 +346,8 @@ let msgUnsub = [], docs = [];
 function open(r) {
   msgUnsub.forEach(u=>u()); msgUnsub = []; cur = r; docs = []; otherReads[r.id] = 0; otherTyping[r.id] = 0;
   $('#body').classList.add('inchat');
-  $('#hav').innerHTML = r.type==='dm' ? `<div class="av" style="background:${colorOf(r.who)}">${esc(r.name[0])}</div>` : `<div class="ch">#</div>`;
-  $('#ht').textContent = r.name; $('#hs').textContent = r.type==='dm' ? r.who : `멤버 ${members.length}명`;
+  $('#hav').innerHTML = icoOf(r);
+  $('#ht').textContent = r.name; $('#hs').textContent = subOf(r); $('#gedit').classList.toggle('hide', r.type!=='grp');
   $('#msgs').innerHTML = ''; $('#typing').textContent = '';
   msgUnsub.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(200)), s => {
     docs = s.docs.map(d=>({id:d.id, ...d.data()})).reverse(); renderMsgs(); markRead(); }));
@@ -343,7 +404,7 @@ let ac = null;
 function beep() { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain();
   o.connect(g); g.connect(ac.destination); o.frequency.value = 880; g.gain.setValueAtTime(.08, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+.25); o.start(); o.stop(ac.currentTime+.25); } catch(e){} }
 function notify(r, m) {
-  beep(); $('#tt').textContent = (r.type==='dm' ? r.name : '# '+r.name + ' · ' + memberName(m.from)); $('#tb').textContent = m.text.slice(0,60);
+  beep(); $('#tt').textContent = (r.type==='dm' ? r.name : (r.type==='grp'?'👥 ':'# ')+r.name + ' · ' + memberName(m.from)); $('#tb').textContent = m.text.slice(0,60);
   $('#toast').classList.remove('hide'); setTimeout(()=>$('#toast').classList.add('hide'), 3500);
   if (document.hidden) document.title = '(새 메시지) ' + APP_NAME;
 }
