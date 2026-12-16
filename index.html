@@ -151,7 +151,10 @@ body.xl .toast{display:none!important}
 .xfb input{flex:1;height:100%;border:0;outline:0;padding:0 8px;font:inherit;font-size:13px;user-select:text;background:#fff}
 .xfb input:read-only{color:#222}
 .xgrid{flex:1;overflow:auto;background:#fff;position:relative}
-.xgrid table{border-collapse:collapse;table-layout:fixed;width:max-content}
+.xgrid table{border-collapse:collapse;table-layout:fixed}
+.xgrid td{max-width:0}
+.xgrid thead th .rz{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize}
+.xgrid thead th .rz:hover{background:#217346}
 .xgrid th,.xgrid td{height:21px;padding:0 4px;border:1px solid #e1e1e1;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:13px;text-align:left;font-weight:400}
 .xgrid thead th{position:sticky;top:0;z-index:3;background:#f3f3f3;color:#444;text-align:center;border-color:#d0d0d0;font-size:12px}
 .xgrid th.rh{position:sticky;left:0;z-index:2;background:#f3f3f3;color:#444;text-align:center;border-color:#d0d0d0;font-size:12px}
@@ -632,6 +635,32 @@ document.addEventListener('click', () => { ac = ac || (window.AudioContext ? new
 /* ───── 엑셀 보기 (같은 대화를 시트처럼 표시 · V0.4) ───── */
 const XCOLS = ['A','B','C','D','E','F','G','H','I','J','K','L'];
 const XW = [130,90,640,64,64,64,64,64,64,64,64,64];
+try { const sv = JSON.parse(localStorage.getItem('xw') || 'null'); if (Array.isArray(sv) && sv.length === XW.length) sv.forEach((w,i) => { if (w >= 30 && w <= 3000) XW[i] = w; }); } catch (e) {}
+// 열 머리글 경계 드래그로 폭 조절 / 더블클릭 = 보이는 창 너비에 맞춤(C열) 또는 기본값
+function xSetW(i, w) {
+  XW[i] = Math.max(30, Math.min(3000, Math.round(w)));
+  const t = document.querySelector('#xgrid table'); if (!t) return;
+  const cols = t.querySelectorAll('col'); if (cols[i+1]) cols[i+1].style.width = XW[i] + 'px';
+  t.style.width = (46 + XW.reduce((a,b)=>a+b,0)) + 'px';
+}
+const xSaveW = () => { try { localStorage.setItem('xw', JSON.stringify(XW)); } catch (e) {} };
+function xBindRz() {
+  document.querySelectorAll('#xgrid .rz').forEach(z => {
+    const i = +z.dataset.c;
+    z.onmousedown = e => {
+      e.preventDefault(); e.stopPropagation();
+      const x0 = e.clientX, w0 = XW[i];
+      const mv = ev => xSetW(i, w0 + ev.clientX - x0);
+      const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); xSaveW(); };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    };
+    z.ondblclick = e => {
+      e.stopPropagation();
+      const g = $('#xgrid'), others = XW.reduce((a,b,k)=>a+(k===0||k===1?b:0),0);
+      xSetW(i, i === 2 ? Math.max(200, g.clientWidth - 46 - others - 20) : [130,90,640,64,64,64,64,64,64,64,64,64][i]); xSaveW();
+    };
+  });
+}
 let xlName = localStorage.getItem('xlName') || '모임챗_대화내용';
 const xlTitle = () => xlName + '.xlsx - Excel';
 let xsel = {r:0, c:2, auto:true}, xRowsN = 0;
@@ -666,8 +695,9 @@ function renderXl() {
   let follow = false;   // 입력 셀이 화면에 보이던 중이면 새 행을 따라간다. 위로 올려 읽는 중이면 가만히 둔다
   if (oldSel && xsel.auto) { const a = oldSel.getBoundingClientRect(); follow = a.bottom > gb.top && a.top < gb.bottom; }
   const jump = xJump && docs.length > 0; if (jump) xJump = false;
-  let h = '<table><colgroup><col style="width:46px">' + XW.map(w=>`<col style="width:${w}px">`).join('') + '</colgroup><thead><tr><th class="corner"></th>' +
-    XCOLS.map((c,i)=>`<th class="${xsel.c===i?'hl':''}">${c}</th>`).join('') + '</tr></thead><tbody>';
+  const tw = 46 + XW.reduce((a,b)=>a+b,0);
+  let h = `<table style="width:${tw}px"><colgroup><col style="width:46px">` +XW.map(w=>`<col style="width:${w}px">`).join('') + '</colgroup><thead><tr><th class="corner"></th>' +
+    XCOLS.map((c,i)=>`<th class="${xsel.c===i?'hl':''}">${c}<i class="rz" data-c="${i}"></i></th>`).join('') + '</tr></thead><tbody>';
   for (let r = 0; r < n; r++) {
     h += `<tr><th class="rh ${xsel.r===r?'hl':''}">${r+1}</th>`;
     for (let c = 0; c < XCOLS.length; c++) {
@@ -677,6 +707,7 @@ function renderXl() {
     h += '</tr>';
   }
   $('#xgrid').innerHTML = h + '</tbody></table>';
+  xBindRz();
   document.querySelectorAll('#xgrid td').forEach(td => {
     td.onclick = () => { const r = +td.dataset.r, c = +td.dataset.c; xsel = {r, c, auto:(r===xRowsN && c===2)}; renderXl(); $('#xin').focus(); };
   });
@@ -687,7 +718,16 @@ function renderXl() {
   xin.readOnly = filled; xin.placeholder = filled ? '' : '여기에 입력하고 Enter = 메시지 전송';
   xlTabs();
   const s = g.querySelector('td.sel');
-  if (jump || follow) { if (s) s.scrollIntoView({block:'nearest', inline:'nearest'}); } else { g.scrollTop = top; g.scrollLeft = left; }
+  if (jump || follow) { if (s) xReveal(g, s); } else { g.scrollTop = top; g.scrollLeft = left; }
+}
+// 선택 셀 보이기 — 세로는 nearest, 가로는 셀이 넓어도(C열 640px) 앞쪽 열(A·B)을 밀어내지 않는다
+function xReveal(g, s) {
+  const gb = g.getBoundingClientRect(), sb = s.getBoundingClientRect(), hh = 21, rw = 46;
+  if (sb.top < gb.top + hh) g.scrollTop -= (gb.top + hh - sb.top);
+  else if (sb.bottom > gb.bottom) g.scrollTop += (sb.bottom - gb.bottom);
+  if (+s.dataset.c <= 2) { g.scrollLeft = 0; return; }   // A~C열: 맨 앞(A열)부터 보이게
+  if (sb.left < gb.left + rw) g.scrollLeft -= (gb.left + rw - sb.left);
+  else if (sb.right > gb.right) g.scrollLeft += Math.min(sb.right - gb.right, sb.left - gb.left - rw);
 }
 function setXl(on) {
   document.body.classList.toggle('xl', on);
