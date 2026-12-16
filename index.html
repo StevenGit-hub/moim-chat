@@ -533,7 +533,7 @@ function open(r) {
   if (r.id in myReads) { snapRead[r.id] = myReads[r.id]; snapDone[r.id] = true; } else { snapRead[r.id] = 0; snapDone[r.id] = false; }
   setHead(r);
   $('#msgs').innerHTML = ''; $('#typing').textContent = '';
-  if (xlOn()) { xsel.auto = true; renderXl(); }
+  if (xlOn()) { xsel.auto = true; xJump = true; xSig = ''; renderXl(); }
   msgUnsub.push(onSnapshot(query(collection(db,'rooms',r.id,'messages'), orderBy('createdAt','desc'), limit(200)), s => {
     docs = s.docs.map(d=>({id:d.id, ...d.data()})).reverse(); renderMsgs(); markRead(); }));
   msgUnsub.push(onSnapshot(collection(db,'rooms',r.id,'reads'), s => { s.docs.forEach(d => { if (d.id!==me && d.data().at) otherReads[r.id] = Math.max(otherReads[r.id], d.data().at.toMillis()); }); renderMsgs(); }));
@@ -654,9 +654,18 @@ function xlTabs() {
   sc.querySelectorAll('span[data-id]').forEach(e => e.onclick = () => { xsel.auto = true; open(rooms.find(r=>r.id===e.dataset.id)); $('#xin').focus(); });
   const onTab = sc.querySelector('.on'); if (onTab) onTab.scrollIntoView({block:'nearest', inline:'nearest'});
 }
+let xJump = false, xSig = '';   // xJump: 다음 그리기에서 맨 끝으로 이동 / xSig: 표 내용이 같으면 다시 그리지 않음
 function renderXl() {
   const rows = xlRows(), n = Math.max(rows.length+28, 42); xRowsN = rows.length;
   if (xsel.auto) { xsel.r = rows.length; xsel.c = 2; }
+  const g = $('#xgrid'), last = docs[docs.length-1];
+  const sig = (cur ? cur.id : '') + '|' + docs.length + '|' + (last ? last.id + (last.createdAt ? last.createdAt.toMillis() : 0) : '') + '|' + xsel.r + ',' + xsel.c;
+  if (sig === xSig && g.firstChild) { xlTabs(); return; }   // 읽음·입력 중 갱신 → 표 그대로(스크롤 유지)
+  xSig = sig;
+  const oldSel = g.querySelector('td.sel'), gb = g.getBoundingClientRect(), top = g.scrollTop, left = g.scrollLeft;
+  let follow = false;   // 입력 셀이 화면에 보이던 중이면 새 행을 따라간다. 위로 올려 읽는 중이면 가만히 둔다
+  if (oldSel && xsel.auto) { const a = oldSel.getBoundingClientRect(); follow = a.bottom > gb.top && a.top < gb.bottom; }
+  const jump = xJump && docs.length > 0; if (jump) xJump = false;
   let h = '<table><colgroup><col style="width:46px">' + XW.map(w=>`<col style="width:${w}px">`).join('') + '</colgroup><thead><tr><th class="corner"></th>' +
     XCOLS.map((c,i)=>`<th class="${xsel.c===i?'hl':''}">${c}</th>`).join('') + '</tr></thead><tbody>';
   for (let r = 0; r < n; r++) {
@@ -677,18 +686,19 @@ function renderXl() {
   if (!keep) xin.value = filled ? cell : '';
   xin.readOnly = filled; xin.placeholder = filled ? '' : '여기에 입력하고 Enter = 메시지 전송';
   xlTabs();
-  const s = document.querySelector('#xgrid td.sel'); if (s) s.scrollIntoView({block:'nearest', inline:'nearest'});
+  const s = g.querySelector('td.sel');
+  if (jump || follow) { if (s) s.scrollIntoView({block:'nearest', inline:'nearest'}); } else { g.scrollTop = top; g.scrollLeft = left; }
 }
 function setXl(on) {
   document.body.classList.toggle('xl', on);
   baseTitle = on ? xlTitle() : APP_NAME + ' V0.4'; document.title = baseTitle; favicon(flashN);
-  if (on) { xsel.auto = true; renderXl(); fitRib(); setTimeout(() => $('#xin').focus(), 0); } else { $('#ta').focus(); }
+  if (on) { xsel.auto = true; xJump = true; xSig = ''; renderXl(); fitRib(); setTimeout(() => $('#xin').focus(), 0); } else { $('#ta').focus(); }
 }
 $('#xin').addEventListener('input', e => { if (e.target.readOnly) return; $('#ta').value = e.target.value; $('#ta').dispatchEvent(new Event('input')); });
 $('#xin').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing && !e.target.readOnly) {
     const v = e.target.value.trim(); if (!v || !cur) return;
-    $('#ta').value = v; e.target.value = ''; xsel.auto = true; send();
+    $('#ta').value = v; e.target.value = ''; xsel.auto = true; xJump = true; send();
   }
 });
 const xfnShow = () => { $('#xfn').textContent = xlName + '.xlsx ▾'; }; xfnShow();
